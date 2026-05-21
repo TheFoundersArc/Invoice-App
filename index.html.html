@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>The Founders Arc</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',sans-serif;background:#FFFAF8;color:#1A0A0E;min-height:100vh}
+  :root{
+    --wine:#5C1020;--wine2:#7A1A2E;--gold:#C9963A;--cream:#F5EDED;
+    --rose:#D4B8B8;--dark:#1A0A0E;--muted:#9A7878;--white:#fff;
+    --green:#1E6B3C;--red:#8B1A1A;--amber:#8B5E00;
+  }
+  input,select,textarea{font-family:inherit;font-size:14px}
+  button{font-family:inherit;cursor:pointer}
+  .hide{display:none!important}
+
+  /* Layout */
+  #app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+  .header{background:var(--wine);padding:14px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+  .header h1{color:#fff;font-size:18px;font-weight:700;font-family:Georgia,serif}
+  .header p{color:var(--rose);font-size:11px;margin-top:2px}
+  .header-actions{display:flex;gap:8px}
+  .content{flex:1;padding:16px}
+
+  /* Buttons */
+  .btn{padding:10px 20px;border-radius:8px;border:none;font-size:14px;font-weight:600;transition:opacity .2s}
+  .btn:hover{opacity:.85}
+  .btn-primary{background:var(--wine);color:#fff}
+  .btn-gold{background:var(--gold);color:var(--dark)}
+  .btn-secondary{background:var(--cream);color:var(--wine);border:1.5px solid var(--wine)}
+  .btn-danger{background:#8B1A1A;color:#fff}
+  .btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--rose)}
+  .btn-sm{padding:6px 14px;font-size:12px}
+  .btn-full{width:100%}
+  .btn-white{background:rgba(255,255,255,.15);color:#fff;border:none}
+
+  /* Inputs */
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px;letter-spacing:.8px;text-transform:uppercase}
+  .field input,.field select,.field textarea{width:100%;padding:10px 12px;border:1px solid var(--rose);border-radius:8px;background:var(--cream);color:var(--dark);outline:none}
+  .field textarea{resize:vertical;min-height:80px}
+
+  /* Cards */
+  .card{background:#fff;border:1px solid var(--cream);border-radius:12px;padding:14px;margin-bottom:10px;box-shadow:0 2px 8px rgba(92,16,32,.06)}
+  .card-wine{background:var(--wine);border-radius:12px;padding:16px;margin-bottom:14px}
+
+  /* KPI grid */
+  .kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+  .kpi{background:#fff;border:1px solid var(--cream);border-radius:12px;padding:14px 16px}
+  .kpi-label{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.8px}
+  .kpi-value{font-size:22px;font-weight:700;margin:4px 0 2px;font-family:Georgia,serif}
+  .kpi-sub{font-size:11px;color:var(--muted)}
+
+  /* Tabs */
+  .tab-bar{display:flex;overflow-x:auto;border-bottom:2px solid var(--cream);background:#fff}
+  .tab-bar::-webkit-scrollbar{display:none}
+  .tab-btn{padding:12px 16px;border:none;background:none;font-size:13px;font-weight:500;color:var(--muted);border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap;transition:all .2s}
+  .tab-btn.active{font-weight:700;color:var(--wine);border-bottom-color:var(--gold)}
+
+  /* Biz selector */
+  .biz-bar{background:#fff;padding:10px 16px;border-bottom:1px solid var(--cream);display:flex;gap:8px;overflow-x:auto}
+  .biz-bar::-webkit-scrollbar{display:none}
+  .biz-pill{padding:7px 14px;border-radius:20px;font-size:13px;font-weight:600;border:1.5px solid var(--cream);background:#fff;color:var(--dark);cursor:pointer;white-space:nowrap;transition:all .2s}
+  .biz-pill.active{background:var(--wine);color:#fff;border-color:var(--wine)}
+
+  /* Modal */
+  .modal-overlay{position:fixed;inset:0;background:rgba(26,10,14,.75);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px}
+  .modal{background:#fff;border-radius:16px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;box-shadow:0 24px 64px rgba(92,16,32,.25)}
+  .modal-header{background:var(--wine);padding:16px 20px;border-radius:16px 16px 0 0;display:flex;justify-content:space-between;align-items:center}
+  .modal-header h2{color:#fff;font-family:Georgia,serif;font-size:17px;font-weight:700}
+  .modal-close{background:none;border:none;color:var(--rose);font-size:24px;line-height:1;cursor:pointer}
+  .modal-body{padding:20px}
+
+  /* Login screen */
+  .login-screen{display:flex;flex-direction:column;min-height:100vh}
+  .login-hero{background:var(--wine);padding:32px 20px;text-align:center}
+  .login-hero .icon{font-size:48px;margin-bottom:12px}
+  .login-hero h1{color:#fff;font-family:Georgia,serif;font-size:24px;font-weight:700}
+  .login-hero p{color:var(--rose);font-size:13px;margin-top:6px}
+  .login-body{flex:1;padding:24px}
+  .login-choice{display:flex;flex-direction:column;gap:12px}
+  .choice-btn{background:#fff;border:2px solid var(--cream);border-radius:12px;padding:18px 20px;display:flex;align-items:center;gap:14px;text-align:left;transition:border-color .2s}
+  .choice-btn:hover{border-color:var(--wine)}
+  .choice-btn.owner{background:var(--wine);border-color:var(--wine)}
+  .choice-btn .choice-icon{font-size:28px}
+  .choice-btn .choice-title{font-size:15px;font-weight:700}
+  .choice-btn .choice-sub{font-size:12px;font-weight:400;margin-top:2px;color:var(--muted)}
+  .choice-btn.owner .choice-title{color:#fff}
+  .choice-btn.owner .choice-sub{color:var(--rose)}
+
+  /* Badge */
+  .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 10px;border-radius:20px;letter-spacing:.5px}
+
+  /* Progress bar */
+  .progress-track{height:6px;background:var(--cream);border-radius:3px;overflow:hidden}
+  .progress-fill{height:100%;border-radius:3px;transition:width .4s}
+
+  /* Empty state */
+  .empty{text-align:center;padding:32px 16px;color:var(--muted)}
+  .empty .empty-icon{font-size:36px;margin-bottom:8px}
+  .empty p{font-size:14px}
+
+  /* Worker grid */
+  .worker-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .worker-card{background:#fff;border:1px solid var(--cream);border-radius:12px;padding:14px;cursor:pointer;transition:box-shadow .2s}
+  .worker-card:hover{box-shadow:0 4px 16px rgba(92,16,32,.12)}
+  .worker-avatar{width:40px;height:40px;border-radius:50%;background:var(--wine);display:flex;align-items:center;justify-content:center;margin-bottom:10px;font-size:16px;font-weight:700;color:#fff}
+
+  /* Toast */
+  #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1A0A0E;color:#fff;padding:10px 20px;border-radius:24px;font-size:13px;z-index:9999;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+  #toast.show{opacity:1}
+
+  /* Loader */
+  #loader{position:fixed;inset:0;background:var(--cream);display:flex;align-items:center;justify-content:center;z-index:9998;flex-direction:column;gap:12px}
+  #loader h2{font-family:Georgia,serif;color:var(--wine);font-size:20px}
+  .spinner{width:32px;height:32px;border:3px solid var(--rose);border-top-color:var(--wine);border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* Alert box */
+  .alert{padding:12px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;line-height:1.5}
+  .alert-warn{background:#FFF8E8;border:1px solid var(--gold);color:var(--amber)}
+  .alert-info{background:#EEF4FF;border:1px solid #99B4E8;color:#1A3A8B}
+  .alert-err{background:#FFEEEE;border:1px solid #FFAAAA;color:var(--red)}
+
+  /* P&L summary row */
+  .pl-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+
+  /* Expense row */
+  .exp-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .exp-row label{flex:1;font-size:13px;font-weight:500}
+  .exp-row input{width:120px;padding:8px 10px;border:1px solid var(--rose);border-radius:8px;background:var(--cream);text-align:right}
+
+  /* Task item */
+  .task-item{border-radius:10px;border:1px solid var(--cream);padding:12px 14px;margin-bottom:8px}
+  .task-check{width:20px;height:20px;border-radius:4px;border:2px solid var(--wine);cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+  .task-check.done{background:var(--green);border-color:var(--green)}
+
+  /* Staff payment */
+  .pay-btn{padding:8px 16px;border-radius:8px;border:none;font-size:13px;font-weight:700;cursor:pointer}
+  .pay-btn.paid{background:#E8F5E9;color:var(--green)}
+  .pay-btn.unpaid{background:#FFEBEE;color:var(--red)}
+
+  /* Section heading */
+  .sec-head{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.8px;margin-bottom:8px;text-transform:uppercase}
+
+  /* Inventory stats */
+  .inv-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+  .inv-stat{background:var(--cream);border-radius:8px;padding:8px 10px;text-align:center}
+  .inv-stat .sv{font-size:18px;font-weight:700;font-family:Georgia,serif}
+  .inv-stat .sl{font-size:11px;color:var(--muted);font-weight:700}
+
+  @media(max-width:380px){
+    .kpi-grid{grid-template-columns:1fr}
+    .worker-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<!-- Loader -->
+<div id="loader">
+  <div class="spinner"></div>
+  <h2>The Founders Arc</h2>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Modal (shared) -->
+<div id="modal" class="modal-overlay hide">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modal-title">Modal</h2>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<!-- App root -->
+<div id="app"></div>
+
+<script>
+// ─── CONFIG ──────────────────────────────────────────────────────────────────
+// These get replaced by Netlify environment variables at deploy time.
+// If you are testing locally, paste your Supabase values directly here.
+const SUPABASE_URL = 'https://uadqcrryelabnygmuzkr.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVhZHFjcnJ5ZWxhYm55Z211emtyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkzMjI2MDIsImV4cCI6MjA5NDg5ODYwMn0.iVmHz2Q_BH-vhQfoKCPz28ZSYLKJ0cGyulnoiZjg9PM';
+const OWNER_PIN    = 'founders2024'; // <-- Change this to your desired PIN
+
+// ─── INIT SUPABASE ────────────────────────────────────────────────────────────
+const { createClient } = supabase;
+let db;
+try {
+  db = createClient(SUPABASE_URL, SUPABASE_KEY);
+} catch(e) {
+  console.error('Supabase init failed', e);
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const EXP_CATS = ['Packaging','Fuel/Delivery','Salary','Utilities','Raw Materials','Marketing','Rent','Miscellaneous'];
+const TODAY = new Date();
+const CUR_MONTH = MONTHS[TODAY.getMonth()];
+const TODAY_STR = TODAY.toLocaleDateString('en-GB');
+
+let state = { session: null, businesses: [], activeBizId: null, activeTab: 'Dashboard', workerData: null };
+
+function uid(){ return Math.random().toString(36).slice(2,10); }
+function ngn(n){ return '₦' + Number(n||0).toLocaleString('en-NG'); }
+function el(id){ return document.getElementById(id); }
+function toast(msg){ const t=el('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2800); }
+function loading(show){ el('loader').style.display = show ? 'flex' : 'none'; }
+function priorityColor(p){ return {high:'#8B1A1A',normal:'#5C1020',low:'#9A7878'}[p]||'#5C1020'; }
+function priorityBg(p){ return {high:'#FFEEEE',normal:'#F5EDED',low:'#F5F5F5'}[p]||'#F5EDED'; }
+
+function currentBiz(){
+  return state.businesses.find(b => b.id === state.activeBizId) || null;
+}
+
+// ─── MODAL ────────────────────────────────────────────────────────────────────
+function openModal(title, html){
+  el('modal-title').textContent = title;
+  el('modal-body').innerHTML = html;
+  el('modal').classList.remove('hide');
+}
+function closeModal(){
+  el('modal').classList.add('hide');
+  el('modal-body').innerHTML = '';
+}
+
+// ─── SUPABASE API ─────────────────────────────────────────────────────────────
+async function loadBusinesses(){
+  const { data, error } = await db.from('businesses').select('*').order('created_at');
+  if(error){ toast('Failed to load businesses'); return []; }
+  return data || [];
+}
+async function loadWorkers(bizId){
+  const { data, error } = await db.from('workers').select('*').eq('business_id', bizId).order('created_at');
+  if(error){ toast('Failed to load workers'); return []; }
+  return data || [];
+}
+async function saveBiz(biz){
+  const { error } = await db.from('businesses').upsert(biz);
+  if(error) toast('Save failed: ' + error.message);
+}
+async function saveWorker(worker){
+  const { error } = await db.from('workers').upsert(worker);
+  if(error) toast('Save failed: ' + error.message);
+}
+async function deleteWorker(id){
+  await db.from('workers').delete().eq('id', id);
+}
+async function deleteBizDB(id){
+  await db.from('businesses').delete().eq('id', id);
+}
+
+// ─── RENDER ENGINE ────────────────────────────────────────────────────────────
+function render(){
+  const app = el('app');
+  if(!state.session){
+    app.innerHTML = renderLogin();
+  } else if(state.session === 'worker'){
+    app.innerHTML = renderWorkerView();
+  } else {
+    app.innerHTML = renderOwnerApp();
+    bindOwnerEvents();
+  }
+}
+
+// ─── LOGIN ────────────────────────────────────────────────────────────────────
+function renderLogin(){
+  return `
+  <div class="login-screen">
+    <div class="login-hero">
+      <div class="icon">🏢</div>
+      <h1>The Founders Arc</h1>
+      <p>Business Management Platform</p>
+    </div>
+    <div class="login-body" id="login-body">
+      <div style="font-family:Georgia,serif;font-size:18px;font-weight:700;color:var(--wine);text-align:center;margin-bottom:6px">Welcome</div>
+      <div style="font-size:14px;color:var(--muted);text-align:center;margin-bottom:24px">Who are you logging in as?</div>
+      <div class="login-choice">
+        <button class="choice-btn owner" onclick="showOwnerLogin()">
+          <span class="choice-icon">👑</span>
+          <div><div class="choice-title">Business Owner</div><div class="choice-sub">Manage businesses, staff & workers</div></div>
+        </button>
+        <button class="choice-btn" onclick="showWorkerLogin()">
+          <span class="choice-icon">🧑‍💼</span>
+          <div><div class="choice-title" style="color:var(--dark)">Worker / Staff</div><div class="choice-sub">View your assigned tasks</div></div>
+        </button>
+      </div>
+    </div>
+    <div style="padding:16px;text-align:center;color:var(--rose);font-size:11px">The Founders Arc © 2026</div>
+  </div>`;
+}
+
+function showOwnerLogin(){
+  el('login-body').innerHTML = `
+    <button onclick="renderLoginChoices()" style="background:none;border:none;color:var(--muted);font-size:13px;cursor:pointer;margin-bottom:16px;padding:0">← Back</button>
+    <div style="font-family:Georgia,serif;font-size:20px;font-weight:700;color:var(--wine);margin-bottom:4px">Owner Login</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:20px">Enter your PIN to access the full dashboard.</div>
+    <div class="field"><label>Owner PIN</label><input type="password" id="owner-pin" placeholder="Enter PIN" onkeydown="if(event.key==='Enter')tryOwnerLogin()"/></div>
+    <div id="login-err" class="alert alert-err hide"></div>
+    <button class="btn btn-primary btn-full" onclick="tryOwnerLogin()">Login as Owner</button>`;
+}
+function showWorkerLogin(){
+  el('login-body').innerHTML = `
+    <button onclick="renderLoginChoices()" style="background:none;border:none;color:var(--muted);font-size:13px;cursor:pointer;margin-bottom:16px;padding:0">← Back</button>
+    <div style="font-family:Georgia,serif;font-size:20px;font-weight:700;color:var(--wine);margin-bottom:4px">Worker Login</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:20px">Enter the email your employer registered for you.</div>
+    <div class="field"><label>Your Name</label><input type="text" id="w-name" placeholder="e.g. Amara Johnson"/></div>
+    <div class="field"><label>Your Email</label><input type="email" id="w-email" placeholder="e.g. amara@gmail.com" onkeydown="if(event.key==='Enter')tryWorkerLogin()"/></div>
+    <div id="login-err" class="alert alert-err hide"></div>
+    <button class="btn btn-primary btn-full" onclick="tryWorkerLogin()">View My Tasks</button>`;
+}
+function renderLoginChoices(){
+  el('app').innerHTML = renderLogin();
+}
+
+async function tryOwnerLogin(){
+  const pin = el('owner-pin').value;
+  if(pin === OWNER_PIN){
+    loading(true);
+    state.businesses = await loadBusinesses();
+    if(state.businesses.length > 0) state.activeBizId = state.businesses[0].id;
+    state.session = 'owner';
+    loading(false);
+    render();
+  } else {
+    const err = el('login-err');
+    err.textContent = 'Incorrect PIN. Please try again.';
+    err.classList.remove('hide');
+    el('owner-pin').value = '';
+  }
+}
+
+async function tryWorkerLogin(){
+  const name  = el('w-name').value.trim();
+  const email = el('w-email').value.trim().toLowerCase();
+  if(!name || !email){ showLoginErr('Please enter your name and email.'); return; }
+  loading(true);
+  const { data, error } = await db.from('workers').select('*, businesses(name)').ilike('email', email).single();
+  loading(false);
+  if(error || !data){
+    showLoginErr('Email not found. Ask your employer to add you as a worker first.');
+    return;
+  }
+  state.session = 'worker';
+  state.workerData = data;
+  render();
+}
+
+function showLoginErr(msg){
+  const err = el('login-err');
+  if(!err) return;
+  err.textContent = msg;
+  err.classList.remove('hide');
+}
+
+// ─── WORKER VIEW ──────────────────────────────────────────────────────────────
+function renderWorkerView(){
+  const w = state.workerData;
+  const tasks = w.tasks || [];
+  const pending = tasks.filter(t => !t.done);
+  const done    = tasks.filter(t => t.done);
+
+  let taskHTML = '';
+  if(tasks.length === 0){
+    taskHTML = `<div class="empty"><div class="empty-icon">🎯</div><p>No tasks assigned yet. Check back soon.</p></div>`;
+  } else {
+    if(pending.length){
+      taskHTML += `<div class="sec-head" style="margin-top:8px">Pending (${pending.length})</div>`;
+      taskHTML += pending.map(t => `
+        <div class="task-item" style="background:${priorityBg(t.priority)}">
+          <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px">
+            <div>
+              <div style="font-size:15px;font-weight:600;margin-bottom:4px">${t.text}</div>
+              <span class="badge" style="background:${priorityBg(t.priority)};color:${priorityColor(t.priority)}">${(t.priority||'normal').toUpperCase()}</span>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-full btn-sm" onclick="workerMarkDone('${t.id}')">✓ Mark as Done</button>
+        </div>`).join('');
+    }
+    if(done.length){
+      taskHTML += `<div class="sec-head" style="margin-top:16px">Completed ✓</div>`;
+      taskHTML += done.map(t => `
+        <div class="task-item" style="background:#F0FFF0;border-color:#C8E6C9;opacity:.8">
+          <div style="font-size:14px;color:var(--muted);text-decoration:line-through;margin-bottom:4px">${t.text}</div>
+          <div style="font-size:11px;color:var(--muted)">✓ Done${t.completedAt?' · '+t.completedAt:''}</div>
+        </div>`).join('');
+    }
+  }
+
+  return `
+  <div class="header">
+    <div><h1>The Founders Arc</h1><p>Worker Portal</p></div>
+    <button class="btn btn-white btn-sm" onclick="logout()">Logout</button>
+  </div>
+  <div class="content">
+    <div class="card" style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
+      <div style="width:48px;height:48px;border-radius:50%;background:var(--wine);display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;font-weight:700;flex-shrink:0">${(w.name||'?')[0].toUpperCase()}</div>
+      <div>
+        <div style="font-family:Georgia,serif;font-size:18px;font-weight:700">${w.name}</div>
+        <div style="font-size:12px;color:var(--muted)">${w.email}${w.role?' · '+w.role:''}</div>
+      </div>
+    </div>
+    <div class="kpi-grid" style="grid-template-columns:1fr 1fr">
+      <div class="kpi"><div class="kpi-label">Pending</div><div class="kpi-value" style="color:${pending.length>0?'var(--amber)':'var(--green)'}">${pending.length}</div><div class="kpi-sub">tasks</div></div>
+      <div class="kpi"><div class="kpi-label">Completed</div><div class="kpi-value" style="color:var(--green)">${done.length}</div><div class="kpi-sub">tasks</div></div>
+    </div>
+    ${taskHTML}
+  </div>`;
+}
+
+async function workerMarkDone(taskId){
+  const w = state.workerData;
+  const tasks = (w.tasks||[]).map(t => t.id !== taskId ? t : {...t, done:true, completedAt:TODAY_STR});
+  w.tasks = tasks;
+  await saveWorker({id:w.id, business_id:w.business_id, name:w.name, role:w.role, email:w.email, tasks});
+  toast('Task marked as done!');
+  render();
+}
+
+// ─── OWNER APP ────────────────────────────────────────────────────────────────
+function renderOwnerApp(){
+  const biz = currentBiz();
+  const bizBar = state.businesses.map(b => `<button class="biz-pill${b.id===state.activeBizId?' active':''}" onclick="switchBiz('${b.id}')">${b.name}</button>`).join('');
+
+  let tabContent = '';
+  if(biz){
+    if(state.activeTab==='Dashboard') tabContent = renderDashboard(biz);
+    if(state.activeTab==='P&L')       tabContent = renderPL(biz);
+    if(state.activeTab==='Inventory') tabContent = renderInventory(biz);
+    if(state.activeTab==='To-Do')     tabContent = renderTodo(biz);
+    if(state.activeTab==='Staff')     tabContent = renderStaff(biz);
+    if(state.activeTab==='Workers')   tabContent = renderWorkers(biz);
+  }
+
+  const tabs = ['Dashboard','P&L','Inventory','To-Do','Staff','Workers'];
+
+  return `
+  <div class="header">
+    <div><h1>The Founders Arc</h1><p>Owner Dashboard</p></div>
+    <div class="header-actions">
+      <button class="btn btn-gold btn-sm" onclick="showAddBiz()">+ Business</button>
+      <button class="btn btn-white btn-sm" onclick="logout()">Logout</button>
+    </div>
+  </div>
+  ${state.businesses.length ? `<div class="biz-bar">${bizBar}</div>` : ''}
+  ${biz ? `
+    <div class="tab-bar">${tabs.map(t=>`<button class="tab-btn${state.activeTab===t?' active':''}" onclick="switchTab('${t}')">${t}</button>`).join('')}</div>
+    <div class="content">${tabContent}
+      <div style="margin-top:8px">
+        <button class="btn btn-full" style="background:transparent;border:1px solid #FFAAAA;color:var(--red);padding:10px;border-radius:8px;font-size:13px" onclick="confirmDeleteBiz()">Delete This Business</button>
+      </div>
+    </div>` :
+    `<div class="content" style="text-align:center;padding:48px 20px">
+      <div style="font-size:48px;margin-bottom:12px">🏢</div>
+      <div style="font-family:Georgia,serif;font-size:20px;color:var(--wine);margin-bottom:8px">Welcome, Founder!</div>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:24px;line-height:1.6">Add your first business to get started. Workers log in at this same URL using their email to see their tasks.</p>
+      <button class="btn btn-primary" onclick="showAddBiz()">Add Your First Business</button>
+    </div>`}`;
+}
+
+// ─── DASHBOARD TAB ────────────────────────────────────────────────────────────
+function renderDashboard(biz){
+  const pl = (biz.pl||{})[CUR_MONTH]||{};
+  const income = Number(pl.income||0);
+  const expenses = Object.values(pl.expenses||{}).reduce((s,v)=>s+Number(v||0),0);
+  const profit = income - expenses;
+  const inventory = biz.inventory||[];
+  const totalStock = inventory.reduce((s,i)=>s+Number(i.current||0),0);
+  const todos = biz.todos||[];
+  const done = todos.filter(t=>t.done).length;
+
+  const kpis = [
+    {label:'Income',value:ngn(income),color:'var(--green)',sub:CUR_MONTH},
+    {label:'Expenses',value:ngn(expenses),color:'var(--red)',sub:CUR_MONTH},
+    {label:'Net Profit',value:ngn(profit),color:profit>=0?'var(--green)':'var(--red)',sub:CUR_MONTH},
+    {label:'Stock Left',value:totalStock+' units',color:'var(--wine)',sub:'inventory'},
+    {label:'To-Do',value:`${done}/${todos.length}`,color:'var(--amber)',sub:'tasks done'},
+  ];
+
+  return `
+  <div style="background:var(--wine);border-radius:14px;padding:20px;margin-bottom:16px;display:flex;align-items:center;gap:16px">
+    <div style="width:64px;height:64px;border-radius:12px;background:rgba(255,255,255,.1);border:2px dashed var(--rose);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden">
+      ${biz.logo ? `<img src="${biz.logo}" style="width:100%;height:100%;object-fit:cover"/>` : `<span style="font-size:11px;color:var(--rose);text-align:center">Logo</span>`}
+    </div>
+    <div>
+      <div style="color:#fff;font-family:Georgia,serif;font-size:22px;font-weight:700">${biz.name}</div>
+      <div style="color:var(--rose);font-size:13px;margin-top:4px">${biz.type||'Business'}</div>
+    </div>
+  </div>
+  <div class="kpi-grid">${kpis.map(k=>`<div class="kpi"><div class="kpi-label">${k.label}</div><div class="kpi-value" style="color:${k.color}">${k.value}</div><div class="kpi-sub">${k.sub}</div></div>`).join('')}</div>`;
+}
+
+// ─── P&L TAB ─────────────────────────────────────────────────────────────────
+function renderPL(biz){
+  const selOpts = MONTHS.map(m=>`<option value="${m}"${m===CUR_MONTH?' selected':''}>${m}</option>`).join('');
+  const pl = (biz.pl||{})[CUR_MONTH]||{};
+  const totalExp = Object.values(pl.expenses||{}).reduce((s,v)=>s+Number(v||0),0);
+  const profit = Number(pl.income||0)-totalExp;
+
+  return `
+  <div class="field"><label>Month</label><select id="pl-month" onchange="switchPLMonth()">${selOpts}</select></div>
+  <div class="card" style="margin-bottom:14px">
+    <div class="sec-head" style="color:var(--wine);margin-bottom:12px">INCOME</div>
+    <div class="field"><label>Total Revenue — ${CUR_MONTH}</label><input type="number" id="pl-income" value="${pl.income||''}" placeholder="0" onchange="savePLIncome()"/></div>
+  </div>
+  <div class="card" style="margin-bottom:14px">
+    <div class="sec-head" style="color:var(--wine);margin-bottom:12px">EXPENSES BREAKDOWN</div>
+    ${EXP_CATS.map(cat=>`
+      <div class="exp-row">
+        <label>${cat}</label>
+        <input type="number" value="${(pl.expenses||{})[cat]||''}" placeholder="0" onchange="savePLExpense('${cat}', this.value)"/>
+      </div>`).join('')}
+  </div>
+  <div class="card-wine">
+    <div class="pl-row"><span style="color:var(--rose);font-size:14px">Total Income</span><span style="color:#90EE90;font-size:16px;font-weight:700;font-family:Georgia,serif">${ngn(pl.income||0)}</span></div>
+    <div class="pl-row"><span style="color:var(--rose);font-size:14px">Total Expenses</span><span style="color:#FFB3B3;font-size:16px;font-weight:700;font-family:Georgia,serif">${ngn(totalExp)}</span></div>
+    <div class="pl-row" style="border:none"><span style="color:var(--rose);font-size:14px">Net Profit</span><span style="color:${profit>=0?'var(--gold)':'#FF6B6B'};font-size:16px;font-weight:700;font-family:Georgia,serif">${ngn(profit)}</span></div>
+  </div>`;
+}
+
+// ─── INVENTORY TAB ────────────────────────────────────────────────────────────
+function renderInventory(biz){
+  const inv = biz.inventory||[];
+  return `
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+    <div style="font-family:Georgia,serif;font-size:18px;font-weight:700;color:var(--wine)">Inventory</div>
+    <button class="btn btn-primary btn-sm" onclick="showAddInventory()">+ Add Item</button>
+  </div>
+  ${inv.length===0 ? `<div class="empty"><div class="empty-icon">📦</div><p>No inventory items yet.</p></div>` :
+    inv.map(item=>`
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div><div style="font-weight:700;font-size:15px">${item.name}</div>${item.category?`<div style="font-size:12px;color:var(--muted);margin-top:2px">${item.category}</div>`:''}</div>
+        <button onclick="removeInventory('${item.id}')" style="background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer">×</button>
+      </div>
+      <div class="inv-stats">
+        <div class="inv-stat"><div class="sl">Added</div><div class="sv" style="color:var(--green)">${item.added}</div></div>
+        <div class="inv-stat"><div class="sl">Sold</div><div class="sv" style="color:var(--red)">${item.sold}</div></div>
+        <div class="inv-stat"><div class="sl">Left</div><div class="sv" style="color:${item.current<=5?'var(--red)':'var(--wine)'}">${item.current}</div></div>
+      </div>
+      <div style="margin-top:10px;display:flex;align-items:center;gap:8px">
+        <span style="font-size:12px;color:var(--muted)">Update sold:</span>
+        <input type="number" value="${item.sold}" onchange="updateSold('${item.id}',this.value)" style="width:80px;padding:6px 8px;border:1px solid var(--rose);border-radius:6px;background:var(--cream)"/>
+        ${item.current<=5?`<span class="badge" style="background:#FFEEEE;color:var(--red)">🔴 Low Stock</span>`:''}
+      </div>
+    </div>`).join('')}`;
+}
+
+// ─── TO-DO TAB ────────────────────────────────────────────────────────────────
+function renderTodo(biz){
+  const todos = biz.todos||[];
+  const pending = todos.filter(t=>!t.done), done = todos.filter(t=>t.done);
+  return `
+  <div style="font-family:Georgia,serif;font-size:18px;font-weight:700;color:var(--wine);margin-bottom:16px">To-Do List</div>
+  <div style="display:flex;gap:8px;margin-bottom:20px">
+    <input id="todo-input" placeholder="Add a task..." style="flex:1;padding:10px 14px;border:1px solid var(--rose);border-radius:8px;background:var(--cream)" onkeydown="if(event.key==='Enter')addTodo()"/>
+    <button class="btn btn-primary" onclick="addTodo()">Add</button>
+  </div>
+  ${todos.length===0?`<div class="empty"><div class="empty-icon">✅</div><p>No tasks yet.</p></div>`:''}
+  ${pending.length?`
+    <div class="sec-head">PENDING (${pending.length})</div>
+    ${pending.map(t=>`
+      <div class="card" style="display:flex;align-items:center;gap:12px;padding:12px 14px">
+        <div class="task-check" onclick="toggleTodo('${t.id}')"></div>
+        <span style="flex:1;font-size:14px">${t.text}</span>
+        <button onclick="removeTodo('${t.id}')" style="background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer">×</button>
+      </div>`).join('')}`:''}
+  ${done.length?`
+    <div class="sec-head" style="margin-top:16px">DONE (${done.length})</div>
+    ${done.map(t=>`
+      <div style="background:var(--cream);border-radius:10px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px;opacity:.7">
+        <div class="task-check done" onclick="toggleTodo('${t.id}')">✓</div>
+        <span style="flex:1;font-size:14px;color:var(--muted);text-decoration:line-through">${t.text}</span>
+        <button onclick="removeTodo('${t.id}')" style="background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer">×</button>
+      </div>`).join('')}`:''}`;
+}
+
+// ─── STAFF TAB ────────────────────────────────────────────────────────────────
+function renderStaff(biz){
+  const staff = biz.staff||[];
+  const selOpts = MONTHS.map(m=>`<option value="${m}"${m===CUR_MONTH?' selected':''}>${m}</option>`).join('');
+  const paid = staff.filter(s=>(s.payments||{})[CUR_MONTH]).length;
+  const total = staff.reduce((s,w)=>s+Number(w.salary||0),0);
+  return `
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <div style="font-family:Georgia,serif;font-size:18px;font-weight:700;color:var(--wine)">Staff & Payroll</div>
+    <button class="btn btn-primary btn-sm" onclick="showAddStaff()">+ Add Staff</button>
+  </div>
+  <div class="field"><label>Month</label><select id="staff-month" onchange="rerender()">${selOpts}</select></div>
+  ${staff.length?`
+  <div class="card-wine" style="display:flex;justify-content:space-between">
+    <div><div style="color:var(--rose);font-size:12px">Total Payroll</div><div style="color:#fff;font-size:22px;font-family:Georgia,serif;font-weight:700">${ngn(total)}</div></div>
+    <div style="text-align:right"><div style="color:var(--rose);font-size:12px">Paid this month</div><div style="color:var(--gold);font-size:22px;font-family:Georgia,serif;font-weight:700">${paid}/${staff.length}</div></div>
+  </div>`:''}
+  ${staff.length===0?`<div class="empty"><div class="empty-icon">👥</div><p>No staff added yet.</p></div>`:
+    staff.map(s=>{
+      const m = (el('staff-month')&&el('staff-month').value)||CUR_MONTH;
+      const isPaid = (s.payments||{})[m];
+      return `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div><div style="font-weight:700;font-size:15px">${s.name}</div><div style="font-size:12px;color:var(--muted);margin-top:2px">${s.role||'Staff'}</div></div>
+          <button onclick="removeStaff('${s.id}')" style="background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer">×</button>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+          <div style="font-size:18px;font-weight:700;color:var(--wine);font-family:Georgia,serif">${ngn(s.salary)}/month</div>
+          <button class="pay-btn ${isPaid?'paid':'unpaid'}" onclick="toggleStaffPayment('${s.id}')">${isPaid?'✓ Paid':'✗ Unpaid'}</button>
+        </div>
+      </div>`;}).join('')}`;
+}
+
+// ─── WORKERS TAB ─────────────────────────────────────────────────────────────
+function renderWorkers(biz){
+  const workers = biz._workers || [];
+  const wCards = workers.map(w=>{
+    const done=(w.tasks||[]).filter(t=>t.done).length, total=(w.tasks||[]).length;
+    const pct=total>0?Math.round(done/total*100):0;
+    return `
+    <div class="worker-card" onclick="openWorkerDetail('${w.id}')">
+      <div class="worker-avatar">${w.name[0].toUpperCase()}</div>
+      <div style="font-weight:700;font-size:14px">${w.name}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px">${w.role||'Worker'}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px;word-break:break-all">${w.email}</div>
+      <div style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px"><span>Progress</span><span>${done}/${total}</span></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${pct===100?'var(--green)':'var(--wine)'}"></div></div>
+      </div>
+    </div>`;}).join('');
+
+  return `
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+    <div style="font-family:Georgia,serif;font-size:18px;font-weight:700;color:var(--wine)">Worker Tracker</div>
+    <button class="btn btn-primary btn-sm" onclick="showAddWorker()">+ Add Worker</button>
+  </div>
+  ${workers.length===0
+    ? `<div class="empty"><div class="empty-icon">🧑‍💼</div><p>Add workers with their email so they can log in and see their tasks.</p></div>`
+    : `<div class="worker-grid">${wCards}</div>`}`;
+}
+
+// ─── BIND EVENTS (called after owner render) ──────────────────────────────────
+function bindOwnerEvents(){
+  // stub – interactions handled via onclick attrs
+}
+
+// ─── OWNER ACTIONS ────────────────────────────────────────────────────────────
+function switchBiz(id){ state.activeBizId=id; state.activeTab='Dashboard'; rerender(); }
+function switchTab(t){ state.activeTab=t; rerender(); }
+function logout(){ state={session:null,businesses:[],activeBizId:null,activeTab:'Dashboard',workerData:null}; render(); }
+
+async function rerender(){
+  // Reload workers for current biz before re-rendering
+  const biz = currentBiz();
+  if(biz && state.activeTab === 'Workers'){
+    biz._workers = await loadWorkers(biz.id);
+  }
+  el('app').innerHTML = renderOwnerApp();
+}
+
+// Add Business
+function showAddBiz(){
+  openModal('Add New Business', `
+    <div class="field"><label>Business Name</label><input type="text" id="new-biz-name" placeholder="e.g. Adaeze Collections"/></div>
+    <div class="field"><label>Business Type</label><input type="text" id="new-biz-type" placeholder="e.g. Fashion, Food, Services"/></div>
+    <button class="btn btn-primary btn-full" onclick="createBiz()">Create Business</button>`);
+}
+async function createBiz(){
+  const name = el('new-biz-name').value.trim();
+  if(!name){ toast('Enter a business name'); return; }
+  loading(true); closeModal();
+  const biz = { name, type: el('new-biz-type').value.trim(), logo:null, pl:{}, inventory:[], todos:[], staff:[], owner_pin: OWNER_PIN };
+  const { data, error } = await db.from('businesses').insert(biz).select().single();
+  if(error){ toast('Error creating business'); loading(false); return; }
+  state.businesses.push(data);
+  state.activeBizId = data.id;
+  state.activeTab = 'Dashboard';
+  loading(false); render();
+  toast('Business created!');
+}
+
+// Delete Business
+async function confirmDeleteBiz(){
+  const biz = currentBiz();
+  if(!confirm(`Delete "${biz.name}"? This cannot be undone.`)) return;
+  loading(true);
+  await deleteBizDB(biz.id);
+  state.businesses = state.businesses.filter(b => b.id !== biz.id);
+  state.activeBizId = state.businesses.length ? state.businesses[0].id : null;
+  loading(false); render();
+  toast('Business deleted');
+}
+
+// P&L
+function switchPLMonth(){
+  const m = el('pl-month').value;
+  const biz = currentBiz();
+  if(!biz.pl) biz.pl = {};
+  // just re-render with new month selected
+  state.activeTab = 'P&L'; el('app').innerHTML = renderOwnerApp();
+}
+async function savePLIncome(){
+  const biz = currentBiz(); if(!biz) return;
+  const m = el('pl-month')?.value || CUR_MONTH;
+  if(!biz.pl) biz.pl = {};
+  if(!biz.pl[m]) biz.pl[m] = {income:0,expenses:{}};
+  biz.pl[m].income = Number(el('pl-income').value||0);
+  await saveBiz({id:biz.id, pl:biz.pl});
+  toast('Saved ✓');
+}
+async function savePLExpense(cat, val){
+  const biz = currentBiz(); if(!biz) return;
+  const m = el('pl-month')?.value || CUR_MONTH;
+  if(!biz.pl) biz.pl = {};
+  if(!biz.pl[m]) biz.pl[m] = {income:0,expenses:{}};
+  if(!biz.pl[m].expenses) biz.pl[m].expenses = {};
+  biz.pl[m].expenses[cat] = Number(val||0);
+  await saveBiz({id:biz.id, pl:biz.pl});
+  toast('Saved ✓');
+}
+
+// Inventory
+function showAddInventory(){
+  openModal('Add Inventory Item',`
+    <div class="field"><label>Product Name</label><input type="text" id="inv-name" placeholder="e.g. Black Tote Bag"/></div>
+    <div class="field"><label>Category</label><input type="text" id="inv-cat" placeholder="e.g. Bags"/></div>
+    <div class="field"><label>Stock Added</label><input type="number" id="inv-added" placeholder="0"/></div>
+    <div class="field"><label>Units Sold</label><input type="number" id="inv-sold" placeholder="0"/></div>
+    <button class="btn btn-primary btn-full" onclick="addInventory()">Add Item</button>`);
+}
+async function addInventory(){
+  const biz = currentBiz(); if(!biz) return;
+  const name = el('inv-name').value.trim();
+  if(!name){ toast('Enter a product name'); return; }
+  const added = Number(el('inv-added').value||0), sold = Number(el('inv-sold').value||0);
+  const item = { id:uid(), name, category:el('inv-cat').value.trim(), added, sold, current:added-sold };
+  biz.inventory = [...(biz.inventory||[]), item];
+  closeModal(); loading(true);
+  await saveBiz({id:biz.id, inventory:biz.inventory});
+  loading(false); rerender(); toast('Item added!');
+}
+async function removeInventory(itemId){
+  const biz = currentBiz(); if(!biz) return;
+  biz.inventory = (biz.inventory||[]).filter(i=>i.id!==itemId);
+  await saveBiz({id:biz.id, inventory:biz.inventory});
+  rerender(); toast('Item removed');
+}
+async function updateSold(itemId, val){
+  const biz = currentBiz(); if(!biz) return;
+  biz.inventory = (biz.inventory||[]).map(i=>i.id!==itemId?i:{...i,sold:Number(val||0),current:i.added-Number(val||0)});
+  await saveBiz({id:biz.id, inventory:biz.inventory});
+  toast('Updated ✓');
+}
+
+// To-Do
+async function addTodo(){
+  const biz = currentBiz(); if(!biz) return;
+  const text = el('todo-input').value.trim();
+  if(!text){ toast('Enter a task'); return; }
+  biz.todos = [...(biz.todos||[]), {id:uid(),text,done:false,createdAt:TODAY_STR}];
+  await saveBiz({id:biz.id, todos:biz.todos});
+  rerender();
+}
+async function toggleTodo(id){
+  const biz = currentBiz(); if(!biz) return;
+  biz.todos = (biz.todos||[]).map(t=>t.id!==id?t:{...t,done:!t.done});
+  await saveBiz({id:biz.id, todos:biz.todos});
+  rerender();
+}
+async function removeTodo(id){
+  const biz = currentBiz(); if(!biz) return;
+  biz.todos = (biz.todos||[]).filter(t=>t.id!==id);
+  await saveBiz({id:biz.id, todos:biz.todos});
+  rerender();
+}
+
+// Staff
+function showAddStaff(){
+  openModal('Add Staff Member',`
+    <div class="field"><label>Full Name</label><input type="text" id="staff-name" placeholder="e.g. Amara Johnson"/></div>
+    <div class="field"><label>Role</label><input type="text" id="staff-role" placeholder="e.g. Sales Rep"/></div>
+    <div class="field"><label>Monthly Salary (₦)</label><input type="number" id="staff-salary" placeholder="0"/></div>
+    <button class="btn btn-primary btn-full" onclick="addStaff()">Add Staff Member</button>`);
+}
+async function addStaff(){
+  const biz = currentBiz(); if(!biz) return;
+  const name = el('staff-name').value.trim();
+  if(!name){ toast('Enter a name'); return; }
+  const s = {id:uid(),name,role:el('staff-role').value.trim(),salary:Number(el('staff-salary').value||0),payments:{}};
+  biz.staff = [...(biz.staff||[]),s];
+  closeModal(); loading(true);
+  await saveBiz({id:biz.id,staff:biz.staff});
+  loading(false); rerender(); toast('Staff member added!');
+}
+async function removeStaff(id){
+  const biz = currentBiz(); if(!biz) return;
+  biz.staff = (biz.staff||[]).filter(s=>s.id!==id);
+  await saveBiz({id:biz.id,staff:biz.staff});
+  rerender(); toast('Staff member removed');
+}
+async function toggleStaffPayment(id){
+  const biz = currentBiz(); if(!biz) return;
+  const m = el('staff-month')?.value || CUR_MONTH;
+  biz.staff = (biz.staff||[]).map(s=>{
+    if(s.id!==id)return s;
+    const p = {...(s.payments||{})};
+    p[m] = !p[m];
+    return {...s,payments:p};
+  });
+  await saveBiz({id:biz.id,staff:biz.staff});
+  rerender();
+}
+
+// Workers
+function showAddWorker(){
+  openModal('Add Worker',`
+    <div class="alert alert-warn" style="margin-bottom:14px">💡 <strong>Important:</strong> Add the worker's email exactly so they can log in at this URL and see their tasks.</div>
+    <div class="field"><label>Worker Name</label><input type="text" id="w-name2" placeholder="e.g. Chidi Okafor"/></div>
+    <div class="field"><label>Role</label><input type="text" id="w-role" placeholder="e.g. Dispatch Rider"/></div>
+    <div class="field"><label>Email *</label><input type="email" id="w-email2" placeholder="e.g. chidi@gmail.com"/></div>
+    <button class="btn btn-primary btn-full" onclick="addWorker()">Add Worker</button>`);
+}
+async function addWorker(){
+  const biz = currentBiz(); if(!biz) return;
+  const name  = el('w-name2').value.trim();
+  const email = el('w-email2').value.trim().toLowerCase();
+  if(!name||!email){ toast('Name and email are required'); return; }
+  closeModal(); loading(true);
+  const worker = { business_id:biz.id, name, role:el('w-role').value.trim(), email, tasks:[] };
+  const {error} = await db.from('workers').insert(worker);
+  if(error){ toast('Error adding worker'); loading(false); return; }
+  loading(false);
+  await rerender();
+  toast('Worker added! They can now log in with their email.');
+}
+async function removeWorker(id){
+  loading(true);
+  await deleteWorker(id);
+  loading(false);
+  await rerender();
+  toast('Worker removed');
+}
+
+async function openWorkerDetail(workerId){
+  loading(true);
+  const { data:w, error } = await db.from('workers').select('*').eq('id', workerId).single();
+  loading(false);
+  if(error||!w){ toast('Could not load worker'); return; }
+
+  const tasks = w.tasks||[];
+  const taskRows = tasks.length===0 ? `<p style="text-align:center;color:var(--muted);font-size:13px;padding:16px 0">No tasks assigned yet.</p>` :
+    tasks.map(t=>`
+    <div class="task-item" style="background:${t.done?'#F0FFF0':priorityBg(t.priority)};border-color:${t.done?'#C8E6C9':'var(--cream)'}">
+      <div style="display:flex;gap:10px;align-items:flex-start">
+        <div class="task-check${t.done?' done':''}" onclick="toggleWorkerTask('${w.id}','${t.id}')">${t.done?'✓':''}</div>
+        <div style="flex:1">
+          <div style="font-size:14px;color:${t.done?'var(--muted)':'var(--dark)'};text-decoration:${t.done?'line-through':'none'}">${t.text}</div>
+          ${t.done?`<div style="font-size:11px;color:var(--muted);margin-top:3px">Completed ${t.completedAt||''}</div>`:`<span class="badge" style="background:${priorityBg(t.priority)};color:${priorityColor(t.priority)}">${t.priority.toUpperCase()}</span>`}
+        </div>
+        <button onclick="removeWorkerTask('${w.id}','${t.id}')" style="background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer">×</button>
+      </div>
+    </div>`).join('');
+
+  openModal(w.name, `
+    <div style="background:var(--cream);border-radius:8px;padding:10px 14px;margin-bottom:14px">
+      <div style="font-size:12px;color:var(--muted)">${w.role||'Worker'}</div>
+      <div style="font-size:13px;color:var(--wine);font-weight:600">📧 ${w.email}</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px">Worker logs in at this URL using this email</div>
+    </div>
+    <div style="background:var(--cream);border-radius:10px;padding:14px;margin-bottom:14px">
+      <div class="sec-head" style="color:var(--wine);margin-bottom:10px">ASSIGN TASK</div>
+      <div class="field"><label>Task</label><input type="text" id="task-text" placeholder="e.g. Restock shelf A by 3pm"/></div>
+      <div class="field"><label>Priority</label>
+        <select id="task-priority">
+          <option value="high">🔴 High</option>
+          <option value="normal" selected>🟡 Normal</option>
+          <option value="low">🟢 Low</option>
+        </select>
+      </div>
+      <button class="btn btn-primary btn-full" onclick="assignTask('${w.id}')">Assign Task</button>
+    </div>
+    <div class="sec-head">TASKS</div>
+    <div id="task-list">${taskRows}</div>
+    <div style="margin-top:16px">
+      <button class="btn btn-danger btn-full" onclick="removeWorker('${w.id}');closeModal()">Remove Worker</button>
+    </div>`);
+
+  // Store current worker for in-modal actions
+  window._currentModalWorker = w;
+}
+
+async function assignTask(workerId){
+  const text = el('task-text').value.trim();
+  if(!text){ toast('Enter a task description'); return; }
+  loading(true);
+  const { data:w } = await db.from('workers').select('tasks').eq('id',workerId).single();
+  const tasks = [...(w.tasks||[]), { id:uid(), text, priority:el('task-priority').value, done:false, date:TODAY_STR }];
+  await db.from('workers').update({tasks}).eq('id',workerId);
+  loading(false); closeModal();
+  await rerender();
+  toast('Task assigned!');
+}
+
+async function toggleWorkerTask(workerId, taskId){
+  const { data:w } = await db.from('workers').select('tasks').eq('id',workerId).single();
+  const tasks = (w.tasks||[]).map(t=>t.id!==taskId?t:{...t,done:!t.done,completedAt:!t.done?TODAY_STR:null});
+  await db.from('workers').update({tasks}).eq('id',workerId);
+  closeModal(); await rerender(); toast('Updated ✓');
+}
+
+async function removeWorkerTask(workerId, taskId){
+  const { data:w } = await db.from('workers').select('tasks').eq('id',workerId).single();
+  const tasks = (w.tasks||[]).filter(t=>t.id!==taskId);
+  await db.from('workers').update({tasks}).eq('id',workerId);
+  closeModal(); await rerender(); toast('Task removed');
+}
+
+// ─── BOOT ─────────────────────────────────────────────────────────────────────
+(async function boot(){
+  // If Supabase config is missing, show setup instructions
+  if(!SUPABASE_URL || !SUPABASE_KEY || SUPABASE_URL.includes('YOUR_')){
+    el('loader').style.display='none';
+    el('app').innerHTML = `
+    <div style="max-width:480px;margin:0 auto;padding:24px;font-family:inherit">
+      <div style="background:var(--wine);padding:24px;border-radius:14px;text-align:center;margin-bottom:20px">
+        <div style="font-size:40px;margin-bottom:8px">🏢</div>
+        <div style="color:#fff;font-family:Georgia,serif;font-size:22px;font-weight:700">The Founders Arc</div>
+      </div>
+      <div class="alert alert-err">
+        <strong>Setup Required</strong><br/><br/>
+        This app needs a Supabase database to work. Please follow the deployment guide:<br/><br/>
+        1. Create a free Supabase project at <strong>supabase.com</strong><br/>
+        2. Run the SQL from the guide to create tables<br/>
+        3. Add your Supabase URL and Key to Netlify environment variables<br/>
+        4. Redeploy the site
+      </div>
+    </div>`;
+    return;
+  }
+  loading(false);
+  render();
+})();
+</script>
+</body>
+</html>
